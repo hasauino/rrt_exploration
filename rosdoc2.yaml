@@ -1,0 +1,13 @@
+type: 'rosdoc2 config'
+version: 1
+
+---
+
+settings:
+  # The headers are internal and not installed, so there is no C++ API to document.
+  never_run_doxygen: true
+
+builders:
+  - sphinx:
+      name: 'rrt_exploration'
+      output_dir: ''
