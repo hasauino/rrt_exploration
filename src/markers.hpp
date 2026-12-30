@@ -15,6 +15,7 @@ struct Color
   float r;
   float g;
   float b;
+  float a{1.0f};
 };
 
 inline geometry_msgs::msg::Point to_msg(const Point2D & p)
@@ -39,7 +40,7 @@ inline visualization_msgs::msg::Marker make_marker(
   marker.color.r = color.r;
   marker.color.g = color.g;
   marker.color.b = color.b;
-  marker.color.a = 1.0f;
+  marker.color.a = color.a;
   return marker;
 }
 

@@ -2,6 +2,10 @@
 Changelog for package rrt_exploration
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Draw the trees transparent in RViz, so that they do not hide the map
+
 2.0.0 (2026-12-30)
 ------------------
 * Port to ROS 2, with Nav2 instead of ``move_base``

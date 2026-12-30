@@ -14,6 +14,8 @@ namespace
 using Marker = visualization_msgs::msg::Marker;
 using namespace std::chrono_literals;
 
+constexpr float kTreeAlpha = 0.35f;  // The map should stay visible
+
 Rrt make_tree(rclcpp::Node & node)
 {
   Rrt::Params params;
@@ -27,7 +29,9 @@ Rrt make_tree(rclcpp::Node & node)
 
 RrtDetector::RrtDetector(
   const std::string & name, const rclcpp::NodeOptions & options, const Color & tree_color)
-: Node{name, options}, tree_{make_tree(*this)}, tree_color_{tree_color}
+: Node{name, options},
+  tree_{make_tree(*this)},
+  tree_color_{tree_color.r, tree_color.g, tree_color.b, kTreeAlpha}
 {
 }
 
