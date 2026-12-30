@@ -4,8 +4,9 @@ A ROS 2 package that makes one or more mobile robots explore and map an unknown 
 
 | Branch | ROS version |
 |---|---|
-| `lyrical` | ROS 2 Lyrical |
-| `master` | ROS 1 Kinetic and Indigo |
+| `main`, `lyrical-devel` | ROS 2 Lyrical |
+| `kinetic-devel` | ROS 1 Kinetic |
+| `indigo-devel` | ROS 1 Indigo |
 
 This [YouTube playlist](https://www.youtube.com/playlist?list=PLoGH52eUIHsc1B_xPLL6ogzYxrWy675kr) shows the ROS 1 version on one and several robots, real (Kobuki) and simulated.
 
@@ -19,7 +20,7 @@ This package was written during my master's thesis at the American University of
 Clone this branch into the `src` folder of a ROS 2 Lyrical workspace, then install the dependencies and build:
 
 ```sh
-git clone -b lyrical https://github.com/hasauino/rrt_exploration.git src/rrt_exploration
+git clone -b lyrical-devel https://github.com/hasauino/rrt_exploration.git src/rrt_exploration
 rosdep install --from-paths src --ignore-src -y
 colcon build --packages-select rrt_exploration
 source install/setup.bash
