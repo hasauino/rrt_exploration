@@ -1,0 +1,42 @@
+# Parameters of the nodes. The launch files set the names of the robots and frames.
+global_rrt_detector:
+  ros__parameters:
+    eta: 3.0  # Longest branch of the tree, in meters
+    rate: 100.0  # Branches per second
+    min_node_spacing: 0.2
+    sampling_padding: 1.0  # The tree is drawn towards points up to this far outside the map
+    seed: 0  # 0 for a different tree every time
+
+local_rrt_detector:
+  ros__parameters:
+    eta: 1.0
+    rate: 100.0
+    min_node_spacing: 0.2
+    sampling_padding: 1.0
+    seed: 0
+
+opencv_detector:
+  ros__parameters:
+    rate: 1.0
+
+filter:
+  ros__parameters:
+    rate: 5.0
+    cluster_bandwidth: 0.3  # Closer points are merged
+    costmap_clearing_threshold: 70  # Points where a costmap is higher (0-100) are dropped
+    info_radius: 0.5
+    min_info_gain: 0.2  # Points with less unknown area around them are dropped, in square meters
+
+assigner:
+  ros__parameters:
+    autostart: true
+    rate: 1.0
+    info_radius: 1.0  # What a robot is expected to discover at a frontier
+    info_multiplier: 3.0  # Meters worth driving for each square meter discovered
+    hysteresis_radius: 3.0  # Frontiers this close to the robot or its goal are preferred
+    hysteresis_gain: 2.0
+    min_info_gain: 0.2
+    min_goal_change: 0.5
+    blacklist_radius: 0.5
+    blacklist_duration: 60.0  # Doubles every time the same place fails
+    completion_delay: 10.0

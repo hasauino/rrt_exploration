@@ -1,216 +1,211 @@
 # rrt_exploration
-It is a ROS package that implements a multi-robot map exploration algorithm for mobile robots. It is based on the Rapidly-Exploring Random Tree (RRT) algorithm. It uses occupancy girds as a map representation.The packgae has 5 different ROS nodes:
 
-  - Global RRT frontier point detector node.
-  
-  - Local RRT frontier point detector node.
-  
-  - Filter node.
-  
-  - Assigner node.
-  
-  - opencv-based frontier detector node.
+A ROS 2 package that makes one or more mobile robots explore and map an unknown space. It finds frontiers (the border between free and unexplored space) with Rapidly-Exploring Random Trees (RRT), and sends each robot to the one that is most worth the drive.
 
-This is a [Youtube playlist](https://www.youtube.com/playlist?list=PLoGH52eUIHsc1B_xPLL6ogzYxrWy675kr) showing the package running on single/multiple robots, using real setup (Kobuki robots) and simulation (Gazebo).
+| Branch | ROS version |
+|---|---|
+| `lyrical` | ROS 2 Lyrical |
+| `master` | ROS 1 Kinetic and Indigo |
 
+This [YouTube playlist](https://www.youtube.com/playlist?list=PLoGH52eUIHsc1B_xPLL6ogzYxrWy675kr) shows the ROS 1 version on one and several robots, real (Kobuki) and simulated.
 
-Note: This package was written during my master's thesis at the American University of Sharjah. My thesis advisor is Dr. [Shayok Mukhopadhyay](https://sites.google.com/site/shayok/Home). If you are using this package in your research work, please cite these papers:
+This package was written during my master's thesis at the American University of Sharjah. My thesis advisor is Dr. [Shayok Mukhopadhyay](https://sites.google.com/site/shayok/Home). If you use it in your research, please cite these papers:
 
-- [Multi-robot Map Exploration Based on Multiple Rapidly-Exploring Randomized Trees](https://link.springer.com/article/10.1007/s42979-023-02193-2).
+- [Multi-robot Map Exploration Based on Multiple Rapidly-Exploring Randomized Trees](https://link.springer.com/article/10.1007/s42979-023-02193-2)
+- [Autonomous robotic exploration based on multiple rapidly-exploring randomized trees](https://ieeexplore.ieee.org/document/8202319)
 
-- [Autonomous robotic exploration based on multiple rapidly-exploring randomized trees](https://ieeexplore.ieee.org/document/8202319).
+## Install
 
-## 1. Requirements
-The package has been tested on both ROS Kinetic and ROS Indigo, it should work on other distributions like Jade. The following requirements are needed before installing the package:
-
-1- You should have installed a ROS distribution (indigo or later. Recommended is either indigo or kinetic).
-
-2- Created a workspace.
-
-3- Installed the "gmapping" ROS package: on Ubuntu, and if you are running ROS Kinectic, you can do that by typing the following command in the terminal:
+Clone this branch into the `src` folder of a ROS 2 Lyrical workspace, then install the dependencies and build:
 
 ```sh
-$ sudo apt-get install ros-kinetic-gmapping
+git clone -b lyrical https://github.com/hasauino/rrt_exploration.git src/rrt_exploration
+rosdep install --from-paths src --ignore-src -y
+colcon build --packages-select rrt_exploration
+source install/setup.bash
 ```
-4- Install ROS navigation stack. You can do that with the following command (assuming Ubuntu, ROS Kinetic):
+
+## Try it in simulation
+
+[rrt_exploration_tutorials](https://github.com/hasauino/rrt_exploration_tutorials) has simulated robots with SLAM and Nav2 already running. Start one:
+
 ```sh
-$ sudo apt-get install ros-kinetic-navigation
+ros2 launch rrt_exploration_tutorials simulation.launch.py
 ```
-5- You should have Python 2.7. (it was not tested on Python 3).
 
-6-You should have/install the following python modules:
+When the map appears in RViz, start exploring in another terminal:
 
--OpenCV (cv2)
 ```sh
-$ sudo apt-get install python-opencv
+ros2 launch rrt_exploration single_robot.launch.py use_sim_time:=true
 ```
--Numpy
+
+For two robots, use these instead:
+
 ```sh
-$ sudo apt-get install python-numpy
+ros2 launch rrt_exploration_tutorials multi_simulation.launch.py
+ros2 launch rrt_exploration multi_robot.launch.py use_sim_time:=true
 ```
--Sklearn
+
+## Use it on your robot
+
+Each robot needs:
+
+- **SLAM** that publishes `map` (`nav_msgs/msg/OccupancyGrid`) and the transform from `map` to `base_link`.
+- **[Nav2](https://nav2.org)**, with its `navigate_to_pose` action and `global_costmap/costmap` topic. Set `always_send_full_costmap: true` for the global costmap, because this package does not read costmap updates.
+
+The space has to be closed. Exploration ends when no reachable frontiers are left, so outdoors or with an open door it carries on.
+
+### One robot
+
 ```sh
-$ sudo apt-get install python-scikits-learn
+ros2 launch rrt_exploration single_robot.launch.py
 ```
-## 2. Installation
-Download the package and place it inside the ```/src``` folder in your workspace. And then compile using ```catkin_make```.
-## 3. Setting Up Your Robots
-This package provides an exploration strategy for single or multiple robots. However, for it to work, you should have set your robots ready using the [navigation stack](http://wiki.ros.org/navigation). Additionally, the robots must be set and prepared as follows.
 
-Note: If you want to quickly run and test the package, you can try out the [rrt_exploration_tutorials](https://github.com/hasauino/rrt_exploration_tutorials) package which provides Gazebo simulation for single and multiple robots, you can use it to directly with this package.
+| Argument | Default | Description |
+|---|---|---|
+| `namespace` | none | Namespace of the robot, if its topics and transforms are in one |
+| `detectors` | `rrt` | What finds the frontiers: `rrt`, `opencv` or `rrt,opencv` |
+| `use_sim_time` | `false` | Use the simulation clock |
+| `params_file` | [config/exploration.yaml](config/exploration.yaml) | Parameters of the nodes |
 
-### 3.1. Robots Network
-For the multi-robot configuration, the package doesn't require special network configuration, it simply works by having a single ROS master (can be one of the robots). So on the other robots, the ```ROS_MASTER_URI``` parameter should be pointing at the master's address. 
-For more information on setting up ROS on multiple machines, follow [this](http://wiki.ros.org/ROS/NetworkSetup) link.
+### Several robots
 
-### 3.2. Robot's frame names in ```tf```
-All robot's frames should be prefixed by its name. Naming of robots starts from "/robot_1", "/robot_2", "/robot_3", .. and so on. Even if you are using the package for single robot, robot's frames should be prefixed by its name (i.e. /robot_1). So for robot_1, the frames in the ```tf``` tree should look like this:
+Run each robot's SLAM and Nav2 in a namespace, with its transforms on `/<robot>/tf` and `/<robot>/tf_static`. Frame names have no prefix, so every robot has its own `map` and `base_link`. This is how Nav2 does it too.
 
-![alt text](https://github.com/hasauino/storage/blob/master/pictures/framesTf.png "robot_1 frames")
+```sh
+ros2 launch rrt_exploration multi_robot.launch.py robots:=robot_1,robot_2
+```
 
-### 3.3. Robot's node and topic names
-All the nodes and topics running on a robot must also be prefixed by its name. For robot 1, node names should look like: ```/robot_1/move_base_node```,  ```/robot_1/slam_gmapping```.
+It takes the arguments above except `namespace`, and these:
 
-And topic names should be like: ```/robot_1/odom```,  ```/robot_1/map```,  ```/robot_1/base_scan```, ..etc.
+| Argument | Default | Description |
+|---|---|---|
+| `robots` | `robot_1,robot_2` | Namespaces of the robots |
+| `map_poses` | `{}` | Where the origin of each robot's map is in the world: `"{robot_2: [x, y, yaw]}"` |
 
-### 3.4. Setting up the navigation stack on the robots
-The ```move_base_node``` node, which brings up the navigation stack on the robot, must be running. This package (rrt_exploration) generates target exploration goals, each robot must be able to receive these points and move towards them. This is why the navigation stack is needed. Additionally, each robot must have a global and local cost maps. All of these are proivded from the ```move_base_node```. 
+The robots' maps are read directly and nothing has to merge them. There are two ways to set up SLAM:
 
-### 3.5. A mapping node
-Each robot should have a local map generated from the [gmapping](http://wiki.ros.org/gmapping) package.
-### 3.6. A map merging node
-For the multi-robot case, there should be a node that merges all the local maps into one global map. You can use [this](http://wiki.ros.org/multirobot_map_merge) package.
-## 4. Nodes
-There are 3 types of nodes; nodes for detecting frontier points in an occupancy grid map, a node for filtering the detected points, and a node for assigning the points to the robots. The following figure shows the structure:
-![alt text](https://github.com/hasauino/storage/blob/master/pictures/fullSchematic.png "overview of the exploration strategy")
+- **Shared SLAM (recommended).** The robots exchange their scans and all build the same map, for example with `online_async_decentralized_multirobot_launch.py` of [slam_toolbox](https://github.com/SteveMacenski/slam_toolbox). Leave `map_poses` empty. slam_toolbox has to know where each robot starts: in our simulations an error of 10 cm and 3° was fine, but 25 cm and 8° gave a map that the robots could not use. [multi_simulation.launch.py](https://github.com/hasauino/rrt_exploration_tutorials/blob/lyrical/launch/multi_simulation.launch.py) shows the setup.
+- **Separate SLAM.** Each robot builds its own map. Give their origins with `map_poses`, which for most SLAM packages are the start poses of the robots. A space is unexplored only if no robot has seen it. Two limits: the poses are fixed, so drift between the maps is not corrected, and Nav2 rejects goals outside a robot's own map, so a robot cannot be sent to a frontier in a part that only another one has seen.
 
-### 4.1. global_rrt_frontier_detector
-The ```global_rrt_frontier_detector``` node takes an occupancy grid and finds frontier points (which are exploration targets) in it. It publishes the detected points so the filter node can process. In multi-robot configuration, it is intended to have only a single instance of this node running. 
+Nav2 sees the other robots only as obstacles in the lidar scan. Assigning them different frontiers keeps them apart most of the time, but nothing coordinates them when they meet in a narrow passage.
 
-Running additional instances of the global frontier detector can enhance the speed of frontier points detection, if needed.
-#### 4.1.1. Parameters
- - ```~map_topic``` (string, default: "/robot_1/map"): This parameter defines the topic name on which the node will recieve the map.
-  - ```~eta``` (float, default: 0.5): This parameter controls the growth rate of the RRT that is used in the detection of frontier points, the unit is in meters. This parameter should be set according to the map size, a very large value will cause the tree to grow faster and  hence detect frontier points faster, but a large growth rate also implies that the tree will be missing small corners in the map.
+## Control it
 
-#### 4.1.2. Subscribed Topics
- - The map (Topic name is defined by the ```~map_topic``` parameter) ([nav_msgs/OccupancyGrid](http://docs.ros.org/api/nav_msgs/html/msg/OccupancyGrid.html))
+| Name | Type | Description |
+|---|---|---|
+| `/assigner/enable` | service, `std_srvs/srv/SetBool` | Pause (the robots stop) or continue |
+| `/exploration_complete` | topic, `std_msgs/msg/Bool` | `true` once there has been nothing left to explore for 10 s. Latched. Goes back to `false` if new frontiers appear |
 
-- ```clicked_point``` ([geometry_msgs/PointStamped Message](http://docs.ros.org/api/geometry_msgs/html/msg/PointStamped.html)): The ```global_rrt_frontier_detector``` node requires that the region to be explored is defined. This topic is where the node recieves five points that define the region. The first four points are four defining a square region to be explored, and the last point is the tree starting point. After publishing those five points on this topic, the RRT will start detecting frontier points. The five points are intended to be published from Rviz using ![alt text](https://github.com/hasauino/storage/blob/master/pictures/publishPointRviz_button.png "Rviz publish point button") button.
+To start paused, set the assigner's `autostart` parameter to `false` and call the service when you are ready:
 
-#### 4.1.3. Published Topics
- - ```detected_points``` ([geometry_msgs/PointStamped Message](http://docs.ros.org/api/geometry_msgs/html/msg/PointStamped.html)): The topic on which the node publishes detected frontier points.
+```sh
+ros2 service call /assigner/enable std_srvs/srv/SetBool "{data: true}"
+```
 
-- ```~shapes``` ([visualization_msgs/Marker Message](http://docs.ros.org/api/visualization_msgs/html/msg/Marker.html)): On this topic, the node publishes line shapes to visualize the RRT using Rviz.
+## How it works
 
+```
+global_rrt_detector ─┐
+local_rrt_detector ──┼─ detected_points ─> filter ─ filtered_points ─> assigner ─> Nav2 of each robot
+opencv_detector ─────┘
+```
 
-### 4.2. local_rrt_frontier_detector
-This node is similar to the global_rrt_frontier_detector. However, it works differently, as the tree here keeps resetting every time a frontier point is detected. This node is intended to be run along side the global_rrt_frontier_detector node, it is responsible for fast detection of frontier points that lie in the close vicinity of the robot.
+All nodes are C++ components (`rrt_exploration::GlobalRrtDetector`, `LocalRrtDetector`, `OpencvDetector`, `Filter` and `Assigner`). The launch files load them into one process. Each one is also an executable, for example `ros2 run rrt_exploration filter`.
 
-In multi-robot configuration, each robot runs an instance of the local_rrt_frontier_detector. So for a team of 3 robots, there will be 4 nodes for detecting frontier points; 3 local detectors and 1 global detector.
-Running additional instances of the local frontier detector can enhance the speed of frontier points detection, if needed.
+Topic names are relative, so use remappings to change them. `<robot>/` is the namespace of a robot, and is left out when the robot has none. Points are in the frame of their header. Every node also publishes `~/shapes` for RViz.
 
+### Parameters of several nodes
 
-All detectors will be publishing detected frontier points on the same topic (```/detected_points```).
-#### 4.2.1. Parameters
-- ```~robot_frame``` (string, default: "/robot_1/base_link"): The frame attached to the robot. Every time the tree resets, it will start from the current robot location obtained from this frame.
+| Parameter | Default | Description |
+|---|---|---|
+| `global_frame` | `map` | Frame shared by all robots. `multi_robot.launch.py` sets it to `world` |
+| `map_frame`, `base_frame` | `map`, `base_link` | Frames in each robot's own transforms |
+| `robot_names` | one robot without a name | Namespaces of the robots (global detector, filter and assigner) |
 
- - ```~map_topic``` (string, default: "/robot_1/map"): This parameter defines the topic name on which the node will recieve the map.
-  - ```~eta``` (float, default: 0.5): This parameter controls the growth rate of the local RRT.
+With names, the map of a robot is the frame `<robot>/map` outside of its own transforms. The launch file publishes `world` → `<robot>/map` from `map_poses`.
 
-#### 4.2.2. Subscribed Topics
- - The map (Topic name is defined by the ```~map_topic``` parameter) ([nav_msgs/OccupancyGrid](http://docs.ros.org/api/nav_msgs/html/msg/OccupancyGrid.html)).
+### global_rrt_detector
 
-- ```clicked_point``` ([geometry_msgs/PointStamped Message](http://docs.ros.org/api/geometry_msgs/html/msg/PointStamped.html)): The ```lobal_rrt_frontier_detector``` also subscribes to this topic similar to the global_rrt_frontier_detector. 
-#### 4.2.3. Published Topics
- - ```detected_points``` ([geometry_msgs/PointStamped Message](http://docs.ros.org/api/geometry_msgs/html/msg/PointStamped.html)): The topic on which the node publishes detected frontier points.
+Grows one tree over the whole map, starting from the robots, and publishes a point wherever a branch reaches unexplored space.
 
-- ```~shapes``` ([visualization_msgs/Marker Message](http://docs.ros.org/api/visualization_msgs/html/msg/Marker.html)): On this topic, the node publishes line shapes to visualize the RRT using Rviz.
+- **Subscribes:** `map` (`nav_msgs/msg/OccupancyGrid`)
+- **Publishes:** `detected_points` (`geometry_msgs/msg/PointStamped`)
 
+| Parameter | Default | Description |
+|---|---|---|
+| `eta` | 3.0 | Longest branch, in meters. Longer ones cover the map faster but miss small corners |
+| `rate` | 100.0 | Branches per second |
+| `min_node_spacing` | 0.2 | Closest that two nodes of the tree can be, in meters. This limits its size |
+| `sampling_padding` | 1.0 | The tree is drawn towards points up to this far outside the map, in meters |
+| `seed` | 0 | Seed of the random numbers. 0 gives a different tree every time |
+| `frame` | `global_frame` | Name of the frame of the map |
 
-### 4.3. frontier_opencv_detector
-This node is another frontier detector, but it is not based on RRT. This node uses OpenCV tools to detect frontier points. It is intended to be run alone, and in multi-robot configuration only one instance should be run (running additional instances of this node does not make any difference).
+### local_rrt_detector
 
-Originally this node was implemented for comparison against the RRT-based frontier detectors. Running this node along side the RRT detectors (local and global) may enhance the speed of frotiner points detection.
+The same, but its tree starts again from the robot each time it finds a frontier, so it quickly finds the ones nearby. Each robot has one, which uses that robot's own map.
 
+- **Subscribes:** `<robot>/map`
+- **Publishes:** `detected_points`
 
-Note: You can run any type and any number of detectors, all the detectors will be publishing on the same topic which the filter node (will be explained in the following section) is subscribing to. on the other hand, the filter will pass the filtered forntier points to the assigner in order to command the robots to explore these points. 
+It has the parameters of the global detector, with `eta` 1.0 and `robot_name` instead of `frame`.
 
-#### 4.3.1. Parameters
- - ```~map_topic``` (string, default: "/robot_1/map"): This parameter defines the topic name on which the node will recieve the map.
+### opencv_detector
 
-#### 4.3.2. Subscribed Topics
- - The map (Topic name is defined by the ```~map_topic``` parameter) ([nav_msgs/OccupancyGrid](http://docs.ros.org/api/nav_msgs/html/msg/OccupancyGrid.html))
+Finds all the frontiers of a map with image processing instead of trees. It was written to compare with the RRT detectors, and can also run together with them.
 
-#### 4.3.3. Published Topics
- - ```detected_points``` ([geometry_msgs/PointStamped Message](http://docs.ros.org/api/geometry_msgs/html/msg/PointStamped.html)): The topic on which the node publishes detected frontier points.
+- **Subscribes:** `map`
+- **Publishes:** `detected_points`
+- **Parameters:** `rate` (1.0), `frame` (`map`)
 
-- ```shapes``` ([visualization_msgs/Marker Message](http://docs.ros.org/api/visualization_msgs/html/msg/Marker.html)): On this topic, the node publishes detected points to be visualized using Rviz.
+### filter
 
-### 4.4. filter
-The filter nodes receives the detected frontier points from all the detectors, filters the points, and passes them to the assigner node to command the robots. Filtration includes the delection of old and invalid points, and it also dicards redundant points.
+Merges points that are close together and drops the ones that are explored, inside an obstacle, or have too little unexplored space around them.
 
-#### 4.4.1. Parameters
- - ```~map_topic``` (string, default: "/robot_1/map"): This parameter defines the topic name on which the node will recieve the map. The map is used to know which points are no longer frontier points (old points).
-  - ```~costmap_clearing_threshold``` (float, default: 70.0): Any frontier point that has an occupancy value greater than this threshold will be considered invalid. The occupancy value is obtained from the costmap. 
-  - ```~info_radius```(float, default: 1.0): The information radius used in calculating the information gain of frontier points.
-  - ```~goals_topic``` (string, default: "/detected_points"): defines the topic on which the node receives detcted frontier points.
-  - ```~n_robots```(float, default: 1.0): Number of robots.
-  - ```~rate```(float, default: 100): node loop rate (in Hz).
+- **Subscribes:** `detected_points`, and `<robot>/map` and `<robot>/global_costmap/costmap` of every robot
+- **Publishes:** `filtered_points` (`geometry_msgs/msg/PoseArray`)
 
-#### 4.4.2. Subscribed Topics
- - The map (Topic name is defined by the ```~map_topic``` parameter) ([nav_msgs/OccupancyGrid](http://docs.ros.org/api/nav_msgs/html/msg/OccupancyGrid.html)).
+| Parameter | Default | Description |
+|---|---|---|
+| `rate` | 5.0 | Hz |
+| `cluster_bandwidth` | 0.3 | Points closer than this are merged, in meters |
+| `costmap_clearing_threshold` | 70 | Points where a costmap is higher than this (0-100) are dropped |
+| `info_radius` | 0.5 | Radius in which unexplored space is counted, in meters |
+| `min_info_gain` | 0.2 | Least unexplored space around a point, in square meters |
 
-- ```robot_x/move_base_node/global_costmap/costmap``` ([nav_msgs/OccupancyGrid](http://docs.ros.org/api/nav_msgs/html/msg/OccupancyGrid.html)): where x (in robot_x) refers to robot's number. 
+### assigner
 
-The filter node subscribes for all the costmap topics of all the robots, the costmap is required therefore. Normally, costmaps should be published by the navigation stack (after bringing up the navigation stack on the robots, each robot will have a costmap).
-For example, if  ```n_robots=2```, the node will subscribe to:
-```robot_1/move_base_node/global_costmap/costmap``` and ```robot_2/move_base_node/global_costmap/costmap```.
-The costmaps are used to delete invalid points.
+Sends each robot to the frontier with the highest revenue: the unexplored area around it times `info_multiplier`, minus the distance to it. Area that another robot is already going to discover does not count, which spreads the robots out. Goals are reviewed every second, also while driving.
 
-Note: Namespaces of all the nodes corresponding to a robot should start with ```robot_x```. Again ```x``` is the robot number. 
+It needs only `filtered_points`, the maps and Nav2, so you can replace it with your own. The choice itself is one function without any ROS in it, in [assignment.cpp](src/assignment.cpp).
 
- - The goals topic (Topic name is defined by the ```~goals_topic``` parameter)([geometry_msgs/PointStamped Message](http://docs.ros.org/api/geometry_msgs/html/msg/PointStamped.html)): The topic on which the filter node receives detected frontier points.
- 
-#### 4.4.3. Published Topics
+- **Subscribes:** `filtered_points`, `<robot>/map`
+- **Publishes:** `exploration_complete`
+- **Calls:** `<robot>/navigate_to_pose` (`nav2_msgs/action/NavigateToPose`)
+- **Service:** `~/enable`
 
- - ```frontiers``` ([visualization_msgs/Marker Message](http://docs.ros.org/api/visualization_msgs/html/msg/Marker.html)): The topic on which the filter node publishes the received frontier points for visualiztion on Rviz.
- 
- - ```centroids``` ([visualization_msgs/Marker Message](http://docs.ros.org/api/visualization_msgs/html/msg/Marker.html)): The topic on which the filter node publishes only the filtered frontier points for visualiztion on Rviz.
+| Parameter | Default | Description |
+|---|---|---|
+| `autostart` | true | Explore right away, without waiting for `~/enable` |
+| `rate` | 1.0 | Hz |
+| `info_radius` | 1.0 | What a robot is expected to discover at a frontier, in meters |
+| `info_multiplier` | 3.0 | Meters worth driving for each square meter discovered |
+| `hysteresis_radius` | 3.0 | Frontiers this close to the robot or its goal are preferred, in meters |
+| `hysteresis_gain` | 2.0 | How much more the area of those counts |
+| `min_info_gain` | 0.2 | Frontiers with less to discover are ignored, in square meters |
+| `min_goal_change` | 0.5 | A driving robot gets a new goal only if it is this far from the old one, in meters |
+| `blacklist_radius` | 0.5 | Frontiers this close to a goal that was reached or failed are avoided, in meters |
+| `blacklist_duration` | 60.0 | For how long, in seconds. Doubles each time the same place comes up again |
+| `completion_delay` | 10.0 | Seconds without anything to do before exploration is complete |
 
- - ```filtered_points``` ([PointArray](https://github.com/hasauino/rrt_exploration/blob/master/msg/PointArray.msg)): All the filtered points are sent as an array of points to the assigner node on this topic.
+## Changes from ROS 1
 
-### 4.5. Assigner
-This node recieve target exploration goals, which are the filtered frontier points published by the filter node, and commands the robots accordingly. The assigner node commands the robots through the ```move_base_node```. This is why you have bring up the navigation stack on your robots.
+- No points to click in RViz: the area to explore follows from the map, and the trees start at the robots.
+- `PointArray` is replaced by `geometry_msgs/msg/PoseArray`.
+- Topic parameters such as `~map_topic` are gone. Use remappings.
+- `~n_robots` is replaced by `robot_names`, and `move_base` by Nav2.
+- No map merging node is needed.
 
-#### 4.5.1. Parameters
-- ```~map_topic``` (string, default: "/robot_1/map"): This parameter defines the topic name on which the node will recieve the map. In the single robot case, this topic should be set to the map topic of the robot. In the multi-robot case, this topic must be set to global merged map.
- - ```~info_radius```(float, default: 1.0): The information radius used in calculating the information gain of frontier points.
-  
- - ```~info_multiplier```(float, default: 3.0): The unit is meter. This parameter is used to give importance to information gain of a frontier point over the cost (expected travel distance to a frontier point).
-  
-- ```~hysteresis_radius```(float, default: 3.0): The unit is meter. This parameter defines the hysteresis radius.
+## License
 
-- ```~hysteresis_gain```(float, default: 2.0): The unit is meter. This parameter defines the hysteresis gain.
- 
-- ```~frontiers_topic``` (string, default: "/filtered_points"): The topic on which the assigner node receives filtered frontier points.
-
-- ```~n_robots```(float, default: 1.0): Number of robots.
-
--  ```~delay_after_assignement```(float, default: 0.5): The unit is seconds. It defines the amount of delay after each robot assignment.
-
-- ```~rate```(float, default: 100): node loop rate (in Hz).
-
-#### 4.5.2. Subscribed Topics
- - The map (Topic name is defined by the ```~map_topic``` parameter) ([nav_msgs/OccupancyGrid](http://docs.ros.org/api/nav_msgs/html/msg/OccupancyGrid.html)).
- 
-- Filtered frontier points topic (Topic name is defined by the ```~frontiers_topic``` parameter)  ([PointArray](https://github.com/hasauino/rrt_exploration/blob/master/msg/PointArray.msg)).
-
-#### 4.5.3. Published Topics
-The assigner node does not publish anything. It sends the assinged point to the ```move_base_node``` using Actionlib (the assigner node is an actionlib client to the move_base_node actionlib server).
-
-
-
-
-
-
-
+MIT, see [LICENSE.md](LICENSE.md).
