@@ -117,7 +117,8 @@ private:
     const auto p = transform(cells_from_common_, point);
     const double col = std::floor(p.x / resolution_) + 1.0;
     const double row = std::floor(p.y / resolution_) + 1.0;
-    if (col < 1.0 || row < 1.0 || col > width_ - 2.0 || row > height_ - 2.0) {
+    // Written so that points with NaN are outside too
+    if (!(col >= 1.0 && row >= 1.0 && col <= width_ - 2.0 && row <= height_ - 2.0)) {
       return {};
     }
     const int x = static_cast<int>(col);

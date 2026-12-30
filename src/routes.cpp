@@ -176,14 +176,14 @@ struct Score
 // Infinite if the robot may not go to all the stops.
 double length(const RouteCosts & costs, std::size_t robot, const std::vector<std::size_t> & route)
 {
-  double length = 0.0;
+  double sum = 0.0;
   for (std::size_t i = 0; i < route.size(); ++i) {
     if (costs.from_robot[robot][route[i]] == kInfinity) {
       return kInfinity;
     }
-    length += i == 0 ? costs.from_robot[robot][route[i]] : costs.between[route[i - 1]][route[i]];
+    sum += i == 0 ? costs.from_robot[robot][route[i]] : costs.between[route[i - 1]][route[i]];
   }
-  return length;
+  return sum;
 }
 
 Score score(const RouteCosts & costs, const Routes & routes)

@@ -10,7 +10,7 @@ namespace rrt_exploration
 {
 
 // Added to the distance to places without a known way, in meters.
-constexpr double kNoKnownWay = 100.0;
+constexpr double kNoKnownWay = 10000.0;
 
 // How far it is to drive from a point to each of the others, in meters and around the obstacles.
 //

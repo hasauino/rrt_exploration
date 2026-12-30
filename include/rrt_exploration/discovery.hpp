@@ -21,8 +21,7 @@ public:
   void update(bool exploring, double map_time, double now)
   {
     if (exploring) {
-      explored_at_.reset();
-      map_at_.reset();
+      restart();
       return;
     }
     if (!explored_at_) {
@@ -31,6 +30,13 @@ public:
     if (!map_at_ && map_time > *explored_at_) {
       map_at_ = map_time;
     }
+  }
+
+  // To call when the robot gets a new goal.
+  void restart()
+  {
+    explored_at_.reset();
+    map_at_.reset();
   }
 
   bool is_pending(double now) const

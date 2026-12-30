@@ -71,14 +71,9 @@ double shared_unknown_area(
 
 double unexplored_area(const std::vector<PlacedGrid> & maps, const Point2D & center, double radius)
 {
-  return shared_unexplored_area(maps, center, center, radius);
-}
-
-double shared_unexplored_area(
-  const std::vector<PlacedGrid> & maps, const Point2D & a, const Point2D & b, double radius)
-{
-  return shared_area(maps, a, b, radius, [](const Grid & grid, const Point2D & p) {
-             return grid.is_unexplored(p);
+  return shared_area(
+    maps, center, center, radius, [](const Grid & grid, const Point2D & p) {
+      return grid.is_unexplored(p);
     });
 }
 

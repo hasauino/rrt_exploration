@@ -1,7 +1,6 @@
 #include "rrt_exploration/route_assignment.hpp"
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <limits>
 #include <optional>

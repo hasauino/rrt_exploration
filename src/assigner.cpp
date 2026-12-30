@@ -137,7 +137,8 @@ private:
     }
 
     std::vector<RobotState> robots;
-    std::vector<std::size_t> indices;  // Of these robots in the team
+    auto & indices = available_;  // Of these robots in the team
+    indices.clear();
     for (std::size_t i = 0; i < team_.size(); ++i) {
       const auto pose = team_[i]->pose();
       if (navigators_[i]->check_ready() && pose) {
@@ -201,7 +202,8 @@ private:
 
     const auto plan = plan_routes(
       robots, *frontiers_, queries,
-      {params_.min_info_gain, params_.hysteresis_radius, params_.min_goal_change});
+      {.min_info_gain = params_.min_info_gain, .vicinity = params_.hysteresis_radius,
+        .min_goal_change = params_.min_goal_change});
     routes_.assign(team_.size(), {});
     for (std::size_t r = 0; r < robots.size(); ++r) {
       routes_[indices[r]] = plan.routes[r];
@@ -211,6 +213,7 @@ private:
         navigator.cancel();
       } else if (!robots[r].goal || distance(*goal, *robots[r].goal) > 0.0) {
         navigator.go_to(*goal);
+        discoveries_[indices[r]].restart();
       }
     }
   }
@@ -221,12 +224,19 @@ private:
     geometry_msgs::msg::PoseArray msg;
     msg.header.stamp = now();
     msg.header.frame_id = frames_.global_frame();
-    for (const auto & place : navigators_.front()->avoided_places()) {
-      const bool avoided_by_all = std::all_of(
-        navigators_.begin(), navigators_.end(),
-        [&place](const auto & navigator) {return navigator->avoids(place);});
-      if (avoided_by_all) {
-        msg.poses.emplace_back().position = to_msg(place);
+    if (!available_.empty()) {
+      // The frontiers too, because the radius that the filter uses can be smaller
+      auto places = navigators_[available_.front()]->avoided_places();
+      if (frontiers_) {
+        places.insert(places.end(), frontiers_->begin(), frontiers_->end());
+      }
+      for (const auto & place : places) {
+        const bool avoided_by_all = std::all_of(
+          available_.begin(), available_.end(),
+          [&](std::size_t robot) {return navigators_[robot]->avoids(place);});
+        if (avoided_by_all) {
+          msg.poses.emplace_back().position = to_msg(place);
+        }
       }
     }
     avoided_pub_->publish(msg);
@@ -235,8 +245,10 @@ private:
   void check_completion(bool all_available)
   {
     bool busy = !all_available;
-    for (const auto & navigator : navigators_) {
-      busy = busy || navigator->goal();
+    for (std::size_t i = 0; i < team_.size(); ++i) {
+      // A robot can be waiting for the frontiers that it discovered
+      busy = busy || navigators_[i]->goal() ||
+        (uses_routes_ && discoveries_[i].is_pending(now().seconds()));
     }
     if (busy) {
       nothing_to_do_since_.reset();
@@ -303,6 +315,7 @@ private:
   double completion_delay_;
   bool enabled_;
   std::vector<std::unique_ptr<Navigator>> navigators_;  // In the order of the team
+  std::vector<std::size_t> available_;  // The robots that got goals in the last update
   std::vector<Discovery> discoveries_;  // In the order of the team
   std::vector<std::vector<Point2D>> routes_;  // In the order of the team, in the global frame
   std::optional<std::vector<Point2D>> frontiers_;  // In the global frame

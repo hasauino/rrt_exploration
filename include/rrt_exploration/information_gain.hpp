@@ -29,8 +29,6 @@ double shared_unknown_area(
 
 // Same as unknown_area, without the gaps that the laser's rays leave between them.
 double unexplored_area(const std::vector<PlacedGrid> & maps, const Point2D & center, double radius);
-double shared_unexplored_area(
-  const std::vector<PlacedGrid> & maps, const Point2D & a, const Point2D & b, double radius);
 
 // One point for each region: a point is dropped if an earlier one is closer than the radius and there
 // is no obstacle between them. So the points of the last time stay if they come first.

@@ -323,3 +323,11 @@ TEST_F(Delay, DoesNotWaitForeverForAMap)
   EXPECT_EQ(decide("-", "b", 98.0, 100.0), "-");
   EXPECT_EQ(decide("-", "b", 98.0, 110.0), "b");
 }
+
+TEST_F(Delay, WaitsAgainAfterEveryGoal)
+{
+  EXPECT_EQ(decide("-", "b", 98.0, 100.0), "-");
+  EXPECT_EQ(decide("-", "b", 103.0, 104.0), "b");
+  discovery_.restart();  // It got a new goal, and that was explored before the next decision
+  EXPECT_EQ(decide("-", "b", 103.0, 105.0), "-");
+}

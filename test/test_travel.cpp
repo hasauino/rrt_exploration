@@ -34,8 +34,8 @@ TEST(Travel, PlacesWithoutAWayAreFartherThanAllOthers)
 {
   const std::vector<rrt_exploration::PlacedGrid> maps{{draw({"..........#...#"}), {}}};
   const auto d = travel_distances(maps, {0.5, 0.5}, {{12.5, 0.5}, {9.5, 0.5}});
-  EXPECT_GT(d[0], 100.0);
-  EXPECT_LT(d[0], 1000.0);
+  EXPECT_GE(d[0], rrt_exploration::kNoKnownWay);
+  EXPECT_TRUE(std::isfinite(d[0]));
   EXPECT_NEAR(d[1], 9.0, 1e-5);
 }
 
@@ -61,4 +61,10 @@ TEST(Travel, LeavesACellNextToAnObstacle)
   const std::vector<rrt_exploration::PlacedGrid> maps{{draw({"....", "#...", "#...", "...."}, 1.0f),
     {}}};
   EXPECT_LT(travel_distances(maps, {0.5, 1.5}, {{3.5, 1.5}}).front(), 5.0);
+}
+
+TEST(Travel, AcceptsPointsThatAreNotNumbers)
+{
+  const std::vector<rrt_exploration::PlacedGrid> maps{{draw({"...", "..."}), {}}};
+  EXPECT_FALSE(travel_distances(maps, {0.5, 0.5}, {{std::nan(""), 0.5}})[0] < 100.0);
 }
