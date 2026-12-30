@@ -29,9 +29,11 @@ add_library(${PROJECT_NAME}_core STATIC
   src/assignment.cpp
   src/grid.cpp
   src/information_gain.cpp
-  src/mean_shift.cpp
   src/opencv_frontiers.cpp
+  src/route_assignment.cpp
+  src/routes.cpp
   src/rrt.cpp
+  src/travel.cpp
 )
 target_compile_features(${PROJECT_NAME}_core PUBLIC cxx_std_20)
 set_target_properties(${PROJECT_NAME}_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -104,15 +106,17 @@ if(BUILD_TESTING)
     test/test_frontiers.cpp
     test/test_grid.cpp
     test/test_information_gain.cpp
-    test/test_mean_shift.cpp
+    test/test_route_assignment.cpp
+    test/test_routes.cpp
     test/test_rrt.cpp
+    test/test_travel.cpp
   )
   target_link_libraries(test_core ${PROJECT_NAME}_core)
 
   # The tests that use ROS run in their own domains, so that they do not see each other or robots on
   # the network.
   ament_add_gtest(test_navigator test/test_navigator.cpp
-    ENV ROS_DOMAIN_ID=93 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST)
+    ENV ROS_DOMAIN_ID=90 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST)
   target_link_libraries(test_navigator
     ${PROJECT_NAME}_components
     ${PROJECT_NAME}_core
@@ -125,10 +129,15 @@ if(BUILD_TESTING)
   )
 
   find_package(launch_testing_ament_cmake REQUIRED)
-  add_launch_test(test/test_single_robot.py TIMEOUT 90
-    ENV ROS_DOMAIN_ID=91 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST)
-  add_launch_test(test/test_multi_robot.py TIMEOUT 90
-    ENV ROS_DOMAIN_ID=92 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST)
+  set(domain 91)
+  foreach(strategy market route)
+    foreach(robots single multi)
+      add_launch_test(test/test_${robots}_robot.py
+        TARGET test_${robots}_robot_${strategy} TIMEOUT 90
+        ENV ROS_DOMAIN_ID=${domain} ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST STRATEGY=${strategy})
+      math(EXPR domain "${domain} + 1")
+    endforeach()
+  endforeach()
 endif()
 
 ament_package()

@@ -22,7 +22,7 @@ opencv_detector:
 filter:
   ros__parameters:
     rate: 5.0
-    cluster_bandwidth: 0.3  # Closer points are merged
+    cluster_bandwidth: 1.5  # Closer points are merged, unless there is a wall between them
     costmap_clearing_threshold: 70  # Points where a costmap is higher (0-100) are dropped
     info_radius: 0.5
     min_info_gain: 0.2  # Points with less unknown area around them are dropped, in square meters
@@ -30,6 +30,7 @@ filter:
 assigner:
   ros__parameters:
     autostart: true
+    strategy: market  # Or route: the shortest way through all the frontiers
     rate: 1.0
     info_radius: 1.0  # What a robot is expected to discover at a frontier
     info_multiplier: 3.0  # Meters worth driving for each square meter discovered

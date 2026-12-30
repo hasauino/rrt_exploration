@@ -28,11 +28,15 @@ public:
   // Changes every time a new map arrives.
   std::size_t version() const {return version_;}
 
+  // When the latest map arrived, in seconds. 0 before the first one.
+  double received_at() const {return received_at_;}
+
 private:
   RCLCPP_DISABLE_COPY(Map)
 
   std::optional<Grid> grid_;
   std::size_t version_{0};
+  double received_at_{0.0};
   rclcpp::Subscription<nav_msgs::msg::OccupancyGrid>::SharedPtr sub_;
 };
 
@@ -45,6 +49,9 @@ public:
 
   // The maps that were received and whose pose in the global frame is known.
   std::vector<PlacedGrid> grids() const;
+
+  // When the latest map of a robot arrived, in seconds. 0 before the first one.
+  double received_at(std::size_t robot) const {return maps_[robot]->received_at();}
 
 private:
   const Team & team_;

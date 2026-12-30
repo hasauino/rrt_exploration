@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 #include "nav2_msgs/action/navigate_to_pose.hpp"
 #include "rclcpp/rclcpp.hpp"
@@ -34,6 +35,9 @@ public:
 
   // Whether the robot was at this place recently without completing its exploration.
   bool avoids(const Point2D & p) const;
+
+  // The centers of these places.
+  std::vector<Point2D> avoided_places() const;
 
 private:
   RCLCPP_DISABLE_COPY(Navigator)

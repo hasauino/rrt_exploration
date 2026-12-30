@@ -38,6 +38,18 @@ public:
       [&](const Entry & e) {return now < e.until && distance(e.position, p) <= radius_;});
   }
 
+  // The places to avoid now.
+  std::vector<Point2D> places(double now) const
+  {
+    std::vector<Point2D> places;
+    for (const auto & e : entries_) {
+      if (now < e.until) {
+        places.push_back(e.position);
+      }
+    }
+    return places;
+  }
+
 private:
   static constexpr int kMaxDoublings = 10;
 

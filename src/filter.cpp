@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <chrono>
 #include <memory>
+#include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -12,14 +14,13 @@
 #include "rrt_exploration/frames.hpp"
 #include "rrt_exploration/information_gain.hpp"
 #include "rrt_exploration/map.hpp"
-#include "rrt_exploration/mean_shift.hpp"
 #include "rrt_exploration/robot.hpp"
 
 namespace rrt_exploration
 {
 
-// Collects the points from all the detectors, merges the ones that are close together and drops
-// the ones that are explored or too close to an obstacle.
+// Collects the points from all the detectors, drops the ones that are explored, too close to an
+// obstacle or that no robot should visit, and leaves one for each region.
 class Filter : public rclcpp::Node
 {
 public:
@@ -29,7 +30,7 @@ public:
     team_{make_team(*this, frames_)},
     maps_{*this, team_, "map"},
     costmaps_{*this, team_, "global_costmap/costmap"},
-    bandwidth_{declare_parameter("cluster_bandwidth", 0.3)},
+    bandwidth_{declare_parameter("cluster_bandwidth", 1.5)},
     costmap_threshold_{declare_parameter("costmap_clearing_threshold", 70)},
     info_radius_{declare_parameter("info_radius", 0.5)},
     min_info_gain_{declare_parameter("min_info_gain", 0.2)}
@@ -39,6 +40,9 @@ public:
     points_sub_ = create_subscription<geometry_msgs::msg::PointStamped>(
       "detected_points", 100,
       [this](geometry_msgs::msg::PointStamped::ConstSharedPtr msg) {add(*msg);});
+    avoided_sub_ = create_subscription<geometry_msgs::msg::PoseArray>(
+      "avoided_places", 10,
+      [this](geometry_msgs::msg::PoseArray::ConstSharedPtr msg) {set_avoided_places(*msg);});
     const double rate = declare_parameter("rate", 5.0);
     timer_ = create_wall_timer(
       std::chrono::duration<double>(1.0 / rate), [this]() {filter();});
@@ -49,15 +53,31 @@ private:
 
   void add(const geometry_msgs::msg::PointStamped & msg)
   {
-    const auto frame = frames_.global_from(msg.header.frame_id);
-    if (!frame) {
+    if (const auto frame = global_from(msg.header.frame_id)) {
+      frontiers_.push_back(transform(*frame, {msg.point.x, msg.point.y}));
+    }
+  }
+
+  void set_avoided_places(const geometry_msgs::msg::PoseArray & msg)
+  {
+    if (const auto frame = global_from(msg.header.frame_id)) {
+      avoided_places_.clear();
+      for (const auto & pose : msg.poses) {
+        avoided_places_.push_back(transform(*frame, {pose.position.x, pose.position.y}));
+      }
+    }
+  }
+
+  std::optional<Pose2D> global_from(const std::string & frame)
+  {
+    const auto pose = frames_.global_from(frame);
+    if (!pose) {
       RCLCPP_WARN_THROTTLE(
         get_logger(), *get_clock(), 5000,
         "Ignoring points in %s: there is no transform from it to %s",
-        msg.header.frame_id.c_str(), frames_.global_frame().c_str());
-      return;
+        frame.c_str(), frames_.global_frame().c_str());
     }
-    frontiers_.push_back(transform(*frame, {msg.point.x, msg.point.y}));
+    return pose;
   }
 
   void filter()
@@ -68,13 +88,21 @@ private:
       return;
     }
     const auto costmaps = costmaps_.grids();
-    frontiers_ = mean_shift(frontiers_, bandwidth_);
     std::erase_if(
       frontiers_, [&](const Point2D & p) {
-        return is_near_obstacle(costmaps, p) ||
-               unknown_area(maps, p, info_radius_) < min_info_gain_;
+        return is_avoided(p) || is_near_obstacle(costmaps, p) ||
+               unexplored_area(maps, p, info_radius_) < min_info_gain_;
       });
+    // Last, so that the point that stands for a region is one that can be visited
+    frontiers_ = merge_regions(frontiers_, maps, bandwidth_);
     publish();
+  }
+
+  bool is_avoided(const Point2D & p) const
+  {
+    return std::any_of(
+      avoided_places_.begin(), avoided_places_.end(),
+      [&](const Point2D & place) {return distance(place, p) <= info_radius_;});
   }
 
   bool is_near_obstacle(const std::vector<PlacedGrid> & costmaps, const Point2D & p) const
@@ -113,9 +141,11 @@ private:
   double info_radius_;
   double min_info_gain_;
   std::vector<Point2D> frontiers_;  // In the global frame
+  std::vector<Point2D> avoided_places_;  // In the global frame. Empty if nobody publishes them
   rclcpp::Publisher<geometry_msgs::msg::PoseArray>::SharedPtr frontiers_pub_;
   rclcpp::Publisher<Marker>::SharedPtr shapes_pub_;
   rclcpp::Subscription<geometry_msgs::msg::PointStamped>::SharedPtr points_sub_;
+  rclcpp::Subscription<geometry_msgs::msg::PoseArray>::SharedPtr avoided_sub_;
   rclcpp::TimerBase::SharedPtr timer_;
 };
 

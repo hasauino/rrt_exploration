@@ -1,6 +1,7 @@
 #include "rrt_exploration/navigator.hpp"
 
 #include <cmath>
+#include <vector>
 
 #include "nav2_msgs/action/compute_path_to_pose.hpp"
 #include "tf2/LinearMath/Quaternion.hpp"
@@ -88,6 +89,11 @@ void Navigator::forget_goal()
 bool Navigator::avoids(const Point2D & p) const
 {
   return blacklist_.contains(p, clock_->now().seconds());
+}
+
+std::vector<Point2D> Navigator::avoided_places() const
+{
+  return blacklist_.places(clock_->now().seconds());
 }
 
 void Navigator::on_response(std::uint64_t id, const GoalHandle::SharedPtr & handle)

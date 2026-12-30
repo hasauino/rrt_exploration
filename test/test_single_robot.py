@@ -20,14 +20,18 @@ import yaml
 sys.path.insert(0, os.path.dirname(__file__))
 from fake_team import FakeTeam  # noqa: E402, I100
 
+STRATEGY = os.environ.get('STRATEGY', 'market')
+
 
 def generate_test_description():
     """Start the single robot launch file, without autostart."""
     share = get_package_share_directory('rrt_exploration')
     with open(os.path.join(share, 'config', 'exploration.yaml')) as file:
         params = yaml.safe_load(file)
-    params['assigner']['ros__parameters'].update({'autostart': False, 'completion_delay': 3.0})
-    params_file = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'test_single_robot.yaml')
+    params['assigner']['ros__parameters'].update(
+        {'autostart': False, 'completion_delay': 3.0, 'strategy': STRATEGY})
+    params_file = os.path.join(
+        os.environ.get('TMPDIR', '/tmp'), f'test_single_robot_{STRATEGY}.yaml')
     with open(params_file, 'w') as file:
         yaml.safe_dump(params, file)
     return LaunchDescription([

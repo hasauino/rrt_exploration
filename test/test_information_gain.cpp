@@ -1,13 +1,17 @@
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
 #include "grids.hpp"
 #include "rrt_exploration/information_gain.hpp"
 
+using rrt_exploration::merge_regions;
 using rrt_exploration::PlacedGrid;
+using rrt_exploration::Point2D;
 using rrt_exploration::shared_unknown_area;
+using rrt_exploration::unexplored_area;
 using rrt_exploration::unknown_area;
 
 namespace
@@ -50,4 +54,39 @@ TEST(InformationGain, SharedAreaShrinksWithDistance)
   // Two circles of radius 1 whose centers are 1 m apart
   EXPECT_NEAR(shared_unknown_area(unknown, {5.0, 5.0}, {6.0, 5.0}, 1.0), 1.228, 0.1);
   EXPECT_EQ(shared_unknown_area(unknown, {5.0, 5.0}, {7.0, 5.0}, 1.0), 0.0);
+}
+
+TEST(InformationGain, GapsBetweenRaysAreExplored)
+{
+  std::vector<std::string> rows(100, std::string(100, '.'));
+  for (std::size_t r = 0; r < rows.size(); r += 5) {
+    rows[r] = std::string(100, '?');
+  }
+  const std::vector<PlacedGrid> striped{{draw(rows, 0.1f), {}}};
+  EXPECT_GT(unknown_area(striped, {5.0, 5.0}, 1.0), 0.5);
+  EXPECT_EQ(unexplored_area(striped, {5.0, 5.0}, 1.0), 0.0);
+
+  const std::vector<PlacedGrid> unknown{{filled('?'), {}}};
+  EXPECT_NEAR(unexplored_area(unknown, {5.0, 5.0}, 1.0), M_PI, 0.1);
+}
+
+TEST(MergeRegions, KeepsTheFirstPointOfEachRegion)
+{
+  const std::vector<PlacedGrid> maps{{filled('.'), {}}};
+  const auto points = merge_regions({{2.0, 2.0}, {3.0, 2.0}, {4.2, 2.0}, {2.0, 3.0}}, maps, 1.5);
+  ASSERT_EQ(points.size(), 2u);
+  EXPECT_EQ(points[0].x, 2.0);
+  EXPECT_EQ(points[0].y, 2.0);
+  EXPECT_EQ(points[1].x, 4.2);
+}
+
+TEST(MergeRegions, KeepsBothSidesOfAWall)
+{
+  std::vector<std::string> rows(100, std::string(100, '.'));
+  for (auto & row : rows) {
+    row[50] = '#';
+  }
+  const std::vector<PlacedGrid> maps{{draw(rows, 0.1f), {}}};
+  EXPECT_EQ(merge_regions({{4.7, 5.0}, {5.4, 5.0}}, maps, 1.5).size(), 2u);
+  EXPECT_EQ(merge_regions({{4.7, 5.0}, {4.0, 5.0}}, maps, 1.5).size(), 1u);
 }

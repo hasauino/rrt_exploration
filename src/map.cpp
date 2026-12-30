@@ -11,7 +11,8 @@ Map::Map(rclcpp::Node & node, const std::string & topic)
 {
   sub_ = node.create_subscription<nav_msgs::msg::OccupancyGrid>(
     topic, rclcpp::QoS(1).transient_local(),
-    [this, logger = node.get_logger(), topic](nav_msgs::msg::OccupancyGrid::ConstSharedPtr msg) {
+    [this, logger = node.get_logger(), clock = node.get_clock(), topic](
+      nav_msgs::msg::OccupancyGrid::ConstSharedPtr msg) {
       if (!is_valid(*msg)) {
         RCLCPP_ERROR(
           logger, "Ignoring an invalid map on %s: %u x %u cells, resolution %f, data size %zu",
@@ -21,6 +22,7 @@ Map::Map(rclcpp::Node & node, const std::string & topic)
       }
       grid_.emplace(msg);
       ++version_;
+      received_at_ = clock->now().seconds();
     });
 }
 
