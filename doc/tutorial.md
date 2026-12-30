@@ -34,17 +34,19 @@ The robot starts to move after a few seconds, and the map grows as it drives.
 
 ### See what it does
 
-RViz shows the map and the path of the robot. To also see the trees and frontiers, click **Add** in RViz, open the tab **By topic**, and add the display under each of these topics:
+RViz shows the trees and frontiers on the map. You can turn them on and off under **Exploration** in the list of displays:
 
-| Topic | Shape | Meaning |
+| Display | Shape | Meaning |
 |---|---|---|
-| `/global_rrt_detector/shapes` | Blue lines | The global tree. It keeps growing over the whole map |
-| `/local_rrt_detector/shapes` | Orange lines | The local tree. It starts again from the robot each time it finds a frontier |
-| Both of the above | Red points | Frontiers that were just detected |
-| `/filter/shapes` | Green points | Frontiers that are left after filtering. The robot is sent to one of these |
-| `/assigner/shapes` | Purple ball and line | The robot, and a line to its goal |
+| Global tree | Blue lines | The global tree. It keeps growing over the whole map |
+| Local tree | Orange lines | The local tree. It starts again from the robot each time it finds a frontier |
+| Both trees | Red points | Frontiers that were just detected |
+| Frontiers | Green points | Frontiers that are left after filtering. The robot is sent to one of these |
+| Robot and goal | Purple ball and line | The robot, and a line to its goal |
 
 [How it works](how_it_works.md) explains what happens in between.
+
+In your own RViz configuration, add the topics `/global_rrt_detector/shapes`, `/local_rrt_detector/shapes`, `/filter/shapes` and `/assigner/shapes`.
 
 ### When it is done
 
@@ -77,7 +79,7 @@ ros2 launch rrt_exploration_tutorials multi_simulation.launch.py
 ros2 launch rrt_exploration multi_robot.launch.py use_sim_time:=true
 ```
 
-The robots build one map together and go to different frontiers. RViz already shows the trees and frontiers here. For three robots, pass the same names to both commands:
+The robots build one map together and go to different frontiers. For three robots, pass the same names to both commands:
 
 ```sh
 ros2 launch rrt_exploration_tutorials multi_simulation.launch.py robots:=robot_1,robot_2,robot_3
