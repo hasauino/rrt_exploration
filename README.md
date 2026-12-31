@@ -1,6 +1,8 @@
 # rrt_exploration
 
-A ROS 2 package that makes one or more mobile robots explore and map an unknown space. It finds frontiers (the border between free and unexplored space) with Rapidly-Exploring Random Trees (RRT), and sends each robot to the one that is most worth the drive.
+![A simulated robot explores a house until the map is complete](doc/images/demo.gif)
+
+A ROS 2 package that makes one or more mobile robots explore and map an unknown space. It finds frontiers (the border between free and unexplored space) with Rapidly-Exploring Random Trees (RRT), and sends the robots along the shortest routes through them.
 
 | Branch | ROS version |
 |---|---|
