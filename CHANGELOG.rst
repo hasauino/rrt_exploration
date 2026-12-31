@@ -2,8 +2,8 @@
 Changelog for package rrt_exploration
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+2.1.0 (2026-12-31)
+------------------
 * Add the ``route`` strategy to the assigner: the robots follow the shortest routes through all the
   frontiers. It is the default. The parameter ``strategy`` chooses between it and ``market``
 * Grow the trees 50 times faster: ``rate`` of the RRT detectors is now 5000 by default. Finding the
@@ -13,6 +13,7 @@ Forthcoming
 * Ignore the gaps between the rays of the lidar
 * Draw the planned routes in RViz
 * Draw the trees transparent in RViz, so that they do not hide the map
+* Contributors: Hassan Umari
 
 2.0.0 (2026-12-30)
 ------------------
