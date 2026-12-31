@@ -198,6 +198,7 @@ private:
       auto & discovery = discoveries_[indices[r]];
       discovery.update(exploring, maps_.received_at(indices[r]), time);
       robots[r].discovering = discovery.is_pending(time);
+      robots[r].route = routes_[indices[r]];
     }
 
     const auto plan = plan_routes(

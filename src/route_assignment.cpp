@@ -1,6 +1,7 @@
 #include "rrt_exploration/route_assignment.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <limits>
 #include <optional>
@@ -35,7 +36,7 @@ public:
     RoutePlan plan;
     plan.routes.resize(robots_.size());
     if (!stops_.empty() && !robots_.empty()) {
-      const auto routes = shortest_routes(costs());
+      const auto routes = shortest_routes(costs(), known_routes());
       for (std::size_t r = 0; r < robots_.size(); ++r) {
         for (const auto stop : routes[r]) {
           plan.routes[r].push_back(stops_[stop]);
@@ -126,17 +127,39 @@ private:
     return costs;
   }
 
+  // The routes that the robots already follow, without the stops that are done. Many stops can have
+  // several routes of almost the same length. Without this, a robot could turn around every time
+  // that another one of them is found.
+  Routes known_routes() const
+  {
+    Routes routes(robots_.size());
+    std::vector<bool> is_used(stops_.size(), false);
+    for (std::size_t r = 0; r < robots_.size(); ++r) {
+      for (const auto & point : robots_[r].route) {
+        const auto stop = stop_at(point);
+        if (stop && !is_used[*stop] && std::isfinite(from_robot_[r][*stop])) {
+          is_used[*stop] = true;
+          routes[r].push_back(*stop);
+        }
+      }
+    }
+    return routes;
+  }
+
   // The stop that is at the goal of the robot.
   std::optional<std::size_t> current_stop(const RobotState & robot) const
   {
-    if (!robot.goal || stops_.empty()) {
-      return std::nullopt;
-    }
+    return robot.goal ? stop_at(*robot.goal) : std::nullopt;
+  }
+
+  // The closest stop, if it is close enough to be the same one.
+  std::optional<std::size_t> stop_at(const Point2D & point) const
+  {
     const auto closest = std::min_element(
-      stops_.begin(), stops_.end(), [&robot](const Point2D & a, const Point2D & b) {
-        return distance(a, *robot.goal) < distance(b, *robot.goal);
+      stops_.begin(), stops_.end(), [&point](const Point2D & a, const Point2D & b) {
+        return distance(a, point) < distance(b, point);
       });
-    if (distance(*closest, *robot.goal) > params_.min_goal_change) {
+    if (closest == stops_.end() || distance(*closest, point) > params_.min_goal_change) {
       return std::nullopt;
     }
     return closest - stops_.begin();

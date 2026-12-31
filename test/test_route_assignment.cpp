@@ -2,10 +2,12 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cctype>
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -183,6 +185,64 @@ TEST(OneRobot, KeepsItsGoalIfTheOtherDirectionIsNotShorter)
     "###################"}};
   EXPECT_EQ(s.goals("a", "ab"), "a");
   EXPECT_EQ(s.goals("b", "ab"), "b");
+}
+
+// The routes through many frontiers are not always the shortest ones. If each plan starts from
+// nothing, a robot can turn around again and again because the length changes a little.
+TEST(ManyFrontiers, ReplanningOnTheWayDoesNotMakeTheRobotDriveFurther)
+{
+  constexpr double kStep = 0.5;
+  std::mt19937 random{1};
+  std::uniform_real_distribution<double> position{0.0, 20.0};
+  const auto random_point = [&]() {
+      const double x = position(random);
+      return Point2D{x, position(random)};
+    };
+  const rrt_exploration::RouteQueries queries{
+    [](const Point2D &) {return 1.0;},
+    [](std::size_t, std::size_t) {return true;},
+    [](const Point2D & from, const std::vector<Point2D> & to) {
+      std::vector<double> distances;
+      for (const auto & p : to) {
+        distances.push_back(distance(from, p));
+      }
+      return distances;
+    }};
+  for (int i = 0; i < 10; ++i) {
+    RobotState robot{random_point(), std::nullopt};
+    std::vector<Point2D> frontiers(20);
+    for (auto & frontier : frontiers) {
+      frontier = random_point();
+    }
+    double planned = 0.0;
+    double driven = 0.0;
+    while (!frontiers.empty() && driven < 1000.0) {
+      const auto plan = plan_routes({robot}, frontiers, queries, {});
+      robot.route = plan.routes.front();
+      robot.goal = plan.goals.front();
+      ASSERT_TRUE(robot.goal);
+      if (driven == 0.0) {
+        auto from = robot.position;
+        for (const auto & stop : robot.route) {
+          planned += distance(from, stop);
+          from = stop;
+        }
+      }
+      const double left = distance(robot.position, *robot.goal);
+      const double step = std::min(kStep, left);
+      driven += step;
+      if (left <= kStep) {
+        robot.position = *robot.goal;
+        std::erase_if(
+          frontiers, [&](const Point2D & p) {return distance(p, *robot.goal) == 0.0;});
+        robot.goal.reset();
+      } else {
+        robot.position.x += step / left * (robot.goal->x - robot.position.x);
+        robot.position.y += step / left * (robot.goal->y - robot.position.y);
+      }
+    }
+    EXPECT_LE(driven, planned + 0.1);
+  }
 }
 
 TEST(OneRobot, LeavesAGoalThatWasExploredOnTheWay)

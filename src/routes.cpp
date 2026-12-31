@@ -326,8 +326,8 @@ Routes rebuild_around(const RouteCosts & costs, Routes routes, std::size_t stop)
   return routes;
 }
 
-// Good routes, starting from several simple ones.
-Routes improved_routes(const RouteCosts & costs, std::size_t stops)
+// Good routes, starting from the known ones and several simple ones.
+Routes improved_routes(const RouteCosts & costs, std::size_t stops, const Routes & known)
 {
   std::vector<double> distances(stops, kInfinity);  // To the closest robot
   for (const auto & from_robot : costs.from_robot) {
@@ -339,14 +339,25 @@ Routes improved_routes(const RouteCosts & costs, std::size_t stops)
   std::iota(order.begin(), order.end(), 0);
   const auto closer = [&](std::size_t a, std::size_t b) {return distances[a] < distances[b];};
   std::stable_sort(order.begin(), order.end(), closer);
-  Routes best;
+  const auto complete = [&](Routes routes) {
+      std::vector<bool> is_visited(stops, false);
+      for (const auto & route : routes) {
+        for (const auto stop : route) {
+          is_visited[stop] = true;
+        }
+      }
+      for (const auto stop : order) {
+        if (!is_visited[stop]) {
+          routes = insert(costs, routes, {stop});
+        }
+      }
+      return improve(costs, std::move(routes));
+    };
+  const Routes nothing(costs.from_robot.size());
+  Routes best = complete(known.empty() ? nothing : known);
   for (int start = 0; start < 2; ++start) {
-    Routes routes(costs.from_robot.size());
-    for (const auto stop : order) {
-      routes = insert(costs, routes, {stop});
-    }
-    routes = improve(costs, std::move(routes));
-    if (best.empty() || score(costs, routes) < score(costs, best)) {
+    auto routes = complete(nothing);
+    if (score(costs, routes) < score(costs, best)) {
       best = std::move(routes);
     }
     std::reverse(order.begin(), order.end());  // Then with the farthest first
@@ -365,13 +376,14 @@ Routes improved_routes(const RouteCosts & costs, std::size_t stops)
 }
 }  // namespace
 
-Routes shortest_routes(const RouteCosts & costs)
+Routes shortest_routes(const RouteCosts & costs, const Routes & known)
 {
   const auto stops = costs.between.size();
   if (costs.from_robot.empty() || stops == 0) {
     return Routes(costs.from_robot.size());
   }
-  return stops <= kMaxExact ? exact_routes(costs, stops) : improved_routes(costs, stops);
+  return stops <= kMaxExact ? exact_routes(costs, stops) :
+         improved_routes(costs, stops, known);
 }
 
 }  // namespace rrt_exploration

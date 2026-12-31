@@ -24,8 +24,9 @@ using Routes = std::vector<std::vector<std::size_t>>;
 // the sum of the routes is. The same costs always give the same routes.
 //
 // Each stop needs a robot that may go there. The routes are optimal for up to 12 stops. For more,
-// they are usually less than 1% longer than that.
-Routes shortest_routes(const RouteCosts & costs);
+// they are usually less than 1% longer than that, and never longer than the known routes, if there
+// are any. These have one route for each robot, and stops that are missing in them are added.
+Routes shortest_routes(const RouteCosts & costs, const Routes & known = {});
 
 }  // namespace rrt_exploration
 

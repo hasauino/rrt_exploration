@@ -24,7 +24,9 @@ struct RobotState
 {
   Point2D position;
   std::optional<Point2D> goal;  // Only while the robot is driving to it
-  bool discovering{false};  // More frontiers may appear around it. Only the routes use this
+  // Only the routes use these
+  bool discovering{false};  // More frontiers may appear around it
+  std::vector<Point2D> route{};  // The frontiers that it was going to visit, in order
 };
 
 struct Assignment
