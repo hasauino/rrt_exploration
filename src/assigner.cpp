@@ -43,7 +43,7 @@ AssignmentParams declare_assignment_params(rclcpp::Node & node)
 // Whether the robots follow routes. Otherwise they bid for the frontiers.
 bool declare_uses_routes(rclcpp::Node & node)
 {
-  const auto strategy = node.declare_parameter("strategy", "market");
+  const auto strategy = node.declare_parameter("strategy", "route");
   if (strategy != "market" && strategy != "route") {
     throw std::invalid_argument{"strategy is '" + strategy + "', but has to be market or route"};
   }

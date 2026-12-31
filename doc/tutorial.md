@@ -41,8 +41,9 @@ RViz shows the trees and frontiers on the map. You can turn them on and off unde
 | Global tree | Blue lines | The global tree. It keeps growing over the whole map |
 | Local tree | Orange lines | The local tree. It starts again from the robot each time it finds a frontier |
 | Both trees | Red points | Frontiers that were just detected |
-| Frontiers | Green points | Frontiers that are left after filtering. The robot is sent to one of these |
+| Frontiers | Green points | Frontiers that are left after filtering, one for each region. The robot is sent to one of these |
 | Robot and goal | Purple ball and line | The robot, and a line to its goal |
+| Robot and goal | Light purple lines | Where the robot goes after that, with the `route` strategy |
 
 [How it works](how_it_works.md) explains what happens in between.
 

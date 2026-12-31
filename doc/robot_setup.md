@@ -37,7 +37,7 @@ ros2 launch rrt_exploration single_robot.launch.py
 | Argument | Default | Description |
 |---|---|---|
 | `namespace` | none | Namespace of the robot, if its topics and transforms are in one |
-| `detectors` | `rrt` | What finds the frontiers: `rrt`, `opencv` or `rrt,opencv` |
+| `detectors` | `rrt,opencv` | What finds the frontiers: `rrt`, `opencv` or `rrt,opencv` |
 | `use_sim_time` | `false` | Use the simulation clock |
 | `params_file` | [config/exploration.yaml](https://github.com/hasauino/rrt_exploration/blob/lyrical-devel/config/exploration.yaml) | Parameters of the nodes |
 

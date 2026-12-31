@@ -30,7 +30,7 @@ filter:
 assigner:
   ros__parameters:
     autostart: true
-    strategy: market  # Or route: the shortest way through all the frontiers
+    strategy: route  # The shortest way through all the frontiers. Or market: bid for each one
     rate: 1.0
     info_radius: 1.0  # What a robot is expected to discover at a frontier
     info_multiplier: 3.0  # Meters worth driving for each square meter discovered

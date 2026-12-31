@@ -43,7 +43,7 @@ It has the parameters of the global detector, with `eta` 1.0 and `robot_name` in
 
 ## opencv_detector
 
-Finds all the frontiers of a map with image processing instead of trees. It was written to compare with the RRT detectors, and can also run together with them.
+Finds all the frontiers of a map with image processing instead of trees. It was written to compare with the RRT detectors, and runs together with them by default.
 
 - **Subscribes:** `map`
 - **Publishes:** `detected_points`
@@ -51,38 +51,45 @@ Finds all the frontiers of a map with image processing instead of trees. It was 
 
 ## filter
 
-Merges points that are close together and drops the ones that are explored, inside an obstacle, or have too little unexplored space around them.
+Drops the points that are explored, too close to an obstacle, or have too little unexplored space around them, and leaves one point for each region.
 
-- **Subscribes:** `detected_points`, and `<robot>/map` and `<robot>/global_costmap/costmap` of every robot
+- **Subscribes:** `detected_points`, and `<robot>/map` and `<robot>/global_costmap/costmap` of every robot. Optionally `avoided_places` (`geometry_msgs/msg/PoseArray`): points within `info_radius` of these are dropped, so that another point stands for their region
 - **Publishes:** `filtered_points` (`geometry_msgs/msg/PoseArray`)
 
 | Parameter | Default | Description |
 |---|---|---|
 | `rate` | 5.0 | Hz |
-| `cluster_bandwidth` | 0.3 | Points closer than this are merged, in meters |
+| `cluster_bandwidth` | 1.5 | Points closer than this are merged, unless there is an obstacle between them, in meters |
 | `costmap_clearing_threshold` | 70 | Points where a costmap is higher than this (0-100) are dropped |
-| `info_radius` | 0.5 | Radius in which unexplored space is counted, in meters |
+| `info_radius` | 0.5 | Radius in which unexplored space is counted, in meters. The gaps between the rays of the lidar do not count |
 | `min_info_gain` | 0.2 | Least unexplored space around a point, in square meters |
 
 ## assigner
 
-Sends each robot to the frontier with the highest revenue: the unexplored area around it times `info_multiplier`, minus the distance to it. Area that another robot is already going to discover does not count, which spreads the robots out. Goals are reviewed every second, also while driving.
+Sends the robots to the frontiers with one of two strategies, which are explained in [How it works](how_it_works.md):
 
-It needs only `filtered_points`, the maps and Nav2, so you can replace it with your own. The choice itself is one function without any ROS in it, in [assignment.cpp](https://github.com/hasauino/rrt_exploration/blob/lyrical-devel/src/assignment.cpp).
+- `route`: the robots follow the shortest routes through all the frontiers.
+- `market`: each robot goes to the frontier with the highest revenue, which is the unexplored area around it times `info_multiplier`, minus the distance to it.
 
-- **Subscribes:** `filtered_points`, `<robot>/map`
+Goals are reviewed every second, also while driving.
+
+It needs only `filtered_points`, the maps and Nav2, so you can replace it with your own. Each strategy is one function without any ROS in it, in [assignment.cpp](https://github.com/hasauino/rrt_exploration/blob/lyrical-devel/src/assignment.cpp) and [route_assignment.cpp](https://github.com/hasauino/rrt_exploration/blob/lyrical-devel/src/route_assignment.cpp).
+
+- **Subscribes:** `filtered_points`, `<robot>/map`, `<robot>/global_costmap/costmap`
 - **Publishes:** `exploration_complete` (`std_msgs/msg/Bool`, latched). `true` once there has been nothing left to explore for `completion_delay` seconds
+- **Publishes:** `avoided_places` (`geometry_msgs/msg/PoseArray`), the places that no robot should visit now
 - **Calls:** `<robot>/navigate_to_pose` (`nav2_msgs/action/NavigateToPose`)
 - **Service:** `~/enable` (`std_srvs/srv/SetBool`). `false` stops the robots, `true` continues
 
 | Parameter | Default | Description |
 |---|---|---|
 | `autostart` | true | Explore right away, without waiting for `~/enable` |
+| `strategy` | `route` | `route` or `market` |
 | `rate` | 1.0 | Hz |
 | `info_radius` | 1.0 | What a robot is expected to discover at a frontier, in meters |
-| `info_multiplier` | 3.0 | Meters worth driving for each square meter discovered |
-| `hysteresis_radius` | 3.0 | Frontiers this close to the robot or its goal are preferred, in meters |
-| `hysteresis_gain` | 2.0 | How much more the area of those counts |
+| `info_multiplier` | 3.0 | Meters worth driving for each square meter discovered (`market`) |
+| `hysteresis_radius` | 3.0 | Frontiers this close to the robot or its goal are preferred, in meters. With `route`: how far a robot goes before it knows what is left around it |
+| `hysteresis_gain` | 2.0 | How much more the area of those counts (`market`) |
 | `min_info_gain` | 0.2 | Frontiers with less to discover are ignored, in square meters |
 | `min_goal_change` | 0.5 | A driving robot gets a new goal only if it is this far from the old one, in meters |
 | `blacklist_radius` | 0.5 | Frontiers this close to a goal that was reached or failed are avoided, in meters |

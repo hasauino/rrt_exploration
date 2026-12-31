@@ -4,6 +4,13 @@ Changelog for package rrt_exploration
 
 Forthcoming
 -----------
+* Add the ``route`` strategy to the assigner: the robots follow the shortest routes through all the
+  frontiers. It is the default. The parameter ``strategy`` chooses between it and ``market``
+* Run the RRT detectors and the OpenCV detector together by default
+* Keep only one frontier for each region. ``cluster_bandwidth`` is now 1.5 by default, and points on
+  different sides of a wall are not merged
+* Ignore the gaps between the rays of the lidar
+* Draw the planned routes in RViz
 * Draw the trees transparent in RViz, so that they do not hide the map
 
 2.0.0 (2026-12-30)
