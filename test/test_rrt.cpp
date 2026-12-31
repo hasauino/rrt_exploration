@@ -1,8 +1,14 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <random>
+#include <string>
+#include <vector>
+
 #include "grids.hpp"
 #include "rrt_exploration/rrt.hpp"
 
+using rrt_exploration::Point2D;
 using rrt_exploration::Rrt;
 
 namespace
@@ -100,6 +106,34 @@ TEST(Rrt, FindsTheOnlyExitAndStaysSmall)
   EXPECT_GT(found, 0);
   // 8.5 m x 3.5 m of free space, and no two nodes within 0.5 m
   EXPECT_LT(tree.nodes().size(), 200u);
+}
+
+TEST(Rrt, GrowsFromTheClosestNode)
+{
+  const auto grid = draw(std::vector<std::string>(40, std::string(60, '.')));
+  Rrt tree{{.eta = 1.0, .min_node_spacing = 0.5}, 3};
+  tree.add_root({5.0, 5.0});
+  std::mt19937 random{4};
+  std::uniform_real_distribution<double> position{-3.0, 63.0};  // Also outside the map
+  std::size_t added = 0;
+  for (int i = 0; i < 4000; ++i) {
+    const double x = position(random);
+    const Point2D sample{x, position(random)};
+    const auto before = tree.nodes();
+    tree.grow_towards(grid, sample);
+    if (tree.nodes().size() > before.size()) {
+      ++added;
+      const auto closest = std::min_element(
+        before.begin(), before.end(), [&](const Rrt::Node & a, const Rrt::Node & b) {
+          return distance(a.position, sample) < distance(b.position, sample);
+        });
+      ASSERT_EQ(tree.nodes().back().parent, static_cast<std::size_t>(closest - before.begin()));
+    }
+    if (i % 1000 == 999) {
+      tree.prune(grid);
+    }
+  }
+  EXPECT_GT(added, 500u);
 }
 
 TEST(Rrt, PruneKeepsTheOtherNodes)

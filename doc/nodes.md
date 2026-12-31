@@ -26,7 +26,7 @@ Grows one tree over the whole map, starting from the robots, and publishes a poi
 | Parameter | Default | Description |
 |---|---|---|
 | `eta` | 3.0 | Longest branch, in meters. Longer ones cover the map faster but miss small corners |
-| `rate` | 100.0 | Branches per second |
+| `rate` | 5000.0 | Branches per second |
 | `min_node_spacing` | 0.2 | Closest that two nodes of the tree can be, in meters. This limits its size |
 | `sampling_padding` | 1.0 | The tree is drawn towards points up to this far outside the map, in meters |
 | `seed` | 0 | Seed of the random numbers. 0 gives a different tree every time |
@@ -43,7 +43,7 @@ It has the parameters of the global detector, with `eta` 1.0 and `robot_name` in
 
 ## opencv_detector
 
-Finds all the frontiers of a map with image processing instead of trees. It was written to compare with the RRT detectors, and runs together with them by default.
+Finds all the frontiers of a map with image processing instead of trees. It is only there to compare with the RRT detectors, and does not need them: `detectors:=opencv` runs it alone.
 
 - **Subscribes:** `map`
 - **Publishes:** `detected_points`

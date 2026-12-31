@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from fake_team import FakeTeam  # noqa: E402, I100
 
 STRATEGY = os.environ.get('STRATEGY', 'market')
+DETECTORS = 'rrt' if STRATEGY == 'route' else 'opencv'  # Each one has to work alone
 
 
 def generate_test_description():
@@ -38,7 +39,7 @@ def generate_test_description():
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(share, 'launch', 'single_robot.launch.py')),
-            launch_arguments={'params_file': params_file, 'detectors': 'rrt,opencv'}.items()),
+            launch_arguments={'params_file': params_file, 'detectors': DETECTORS}.items()),
         ReadyToTest(),
     ])
 

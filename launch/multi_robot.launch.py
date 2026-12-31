@@ -88,8 +88,8 @@ def generate_launch_description():
             description='Origin of each map in the world, if they are not the same: '
                         '"{robot_2: [x, y, yaw]}". Not needed with shared SLAM'),
         DeclareLaunchArgument(
-            'detectors', default_value='rrt,opencv',
-            description='What finds the frontiers: rrt, opencv or rrt,opencv'),
+            'detectors', default_value='rrt',
+            description='What finds the frontiers: rrt, or opencv to compare with it'),
         DeclareLaunchArgument(
             'use_sim_time', default_value='false',
             description='Use the simulation clock'),

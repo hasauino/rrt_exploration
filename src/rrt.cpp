@@ -7,6 +7,12 @@
 namespace rrt_exploration
 {
 
+void Rrt::clear()
+{
+  nodes_.clear();
+  index_.reset();
+}
+
 std::optional<Point2D> Rrt::grow(const Grid & grid)
 {
   const auto bounds = grid.bounds();
@@ -19,7 +25,10 @@ std::optional<Point2D> Rrt::grow(const Grid & grid)
 
 std::optional<Point2D> Rrt::grow_towards(const Grid & grid, const Point2D & sample)
 {
-  const auto parent = nearest(sample);
+  if (!index_) {
+    build_index(grid);
+  }
+  const auto parent = index_->nearest(sample);
   const auto start = nodes_[parent].position;
   const double to_sample = distance(start, sample);
   const double length = std::min(params_.eta, to_sample);
@@ -47,8 +56,9 @@ std::optional<Point2D> Rrt::grow_towards(const Grid & grid, const Point2D & samp
         break;
     }
   }
-  if (distance(nodes_[nearest(last_free)].position, last_free) >= params_.min_node_spacing) {
-    nodes_.push_back({last_free, parent});
+  const auto & closest = nodes_[index_->nearest(last_free)].position;
+  if (distance(closest, last_free) >= params_.min_node_spacing) {
+    add({last_free, parent});
   }
   return std::nullopt;
 }
@@ -67,15 +77,26 @@ void Rrt::prune(const Grid & grid)
     kept.push_back({nodes_[i].position, parent ? new_index[*parent] : std::nullopt});
   }
   nodes_ = std::move(kept);
+  index_.reset();  // The nodes have other numbers now
 }
 
-std::size_t Rrt::nearest(const Point2D & p) const
+void Rrt::add(const Node & node)
 {
-  const auto closer = [&p](const Node & a, const Node & b) {
-      return distance(a.position, p) < distance(b.position, p);
-    };
-  return static_cast<std::size_t>(
-    std::min_element(nodes_.begin(), nodes_.end(), closer) - nodes_.begin());
+  nodes_.push_back(node);
+  if (index_) {
+    index_->add(node.position);
+  }
+}
+
+void Rrt::build_index(const Grid & grid)
+{
+  const auto [min, max] = grid.bounds();
+  const double padding = params_.sampling_padding;
+  index_.emplace(
+    Point2D{min.x - padding, min.y - padding}, Point2D{max.x + padding, max.y + padding});
+  for (const auto & node : nodes_) {
+    index_->add(node.position);
+  }
 }
 
 }  // namespace rrt_exploration

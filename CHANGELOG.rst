@@ -6,7 +6,8 @@ Forthcoming
 -----------
 * Add the ``route`` strategy to the assigner: the robots follow the shortest routes through all the
   frontiers. It is the default. The parameter ``strategy`` chooses between it and ``market``
-* Run the RRT detectors and the OpenCV detector together by default
+* Grow the trees 50 times faster: ``rate`` of the RRT detectors is now 5000 by default. Finding the
+  closest node does not take longer in a large tree any more
 * Keep only one frontier for each region. ``cluster_bandwidth`` is now 1.5 by default, and points on
   different sides of a wall are not merged
 * Ignore the gaps between the rays of the lidar

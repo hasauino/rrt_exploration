@@ -58,8 +58,8 @@ def generate_launch_description():
             'namespace', default_value='',
             description='Namespace of the robot, if its topics and transforms are in one'),
         DeclareLaunchArgument(
-            'detectors', default_value='rrt,opencv',
-            description='What finds the frontiers: rrt, opencv or rrt,opencv'),
+            'detectors', default_value='rrt',
+            description='What finds the frontiers: rrt, or opencv to compare with it'),
         DeclareLaunchArgument(
             'use_sim_time', default_value='false',
             description='Use the simulation clock'),

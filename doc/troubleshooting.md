@@ -28,7 +28,7 @@ The nodes say what they are waiting for, so look at the terminal first. If the r
 
 **Exploration ends too early:** The frontiers that are left were dropped or are being avoided. Look for `Could not reach` in the output, and see if the gap in the map is smaller than `min_info_gain`, or too close to an obstacle for `costmap_clearing_threshold`.
 
-**The robot leaves an area before it is finished:** Check how often SLAM updates the map, and that both detectors are running. With the `market` strategy, increase `hysteresis_gain` or `hysteresis_radius`: see [Tuning](tuning.md).
+**The robot leaves an area before it is finished:** Check how often SLAM updates the map, and that the global and the local detector are running. With the `market` strategy, increase `hysteresis_gain` or `hysteresis_radius`: see [Tuning](tuning.md).
 
 **Two robots block each other:** Nothing coordinates robots that meet in a narrow passage: see [Set up your robots](robot_setup.md).
 

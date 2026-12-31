@@ -4,8 +4,8 @@ A **frontier** is a place where free space borders on unexplored space. Driving 
 
 ```text
 global_rrt_detector ─┐
-local_rrt_detector ──┼─ detected_points ─> filter ─ filtered_points ─> assigner ─> Nav2
-opencv_detector ─────┘
+                     ├─ detected_points ─> filter ─ filtered_points ─> assigner ─> Nav2
+local_rrt_detector ──┘
 ```
 
 The method is described in these papers. This version differs from them in some details, which are explained here.
@@ -30,7 +30,9 @@ Two kinds of trees run together:
 - The **global** tree starts at the robots and never stops growing. It finds frontiers anywhere in the map, also in corners that the robots passed.
 - Each robot has a **local** tree, which starts again from the robot each time it finds a frontier. It is quick to find the ones nearby.
 
-The trees find the frontiers little by little: in our simulations, half of the regions that were left to explore were not known yet. So the **OpenCV detector** runs together with them. It looks for all the frontiers of the map at once, with image processing, but gives only one point for each edge, which can be too close to an obstacle. The trees find others there.
+The trees find the frontiers little by little, and a robot can only plan with the ones that are known. So they grow fast: each detector tries 5000 branches per second (`rate`). To find the closest node quickly, the nodes are sorted into squares, and only the squares around the random point are searched.
+
+The **OpenCV detector** is an alternative to the trees, for comparison. It looks for all the frontiers of the map at once, with image processing, and runs without the other detectors: `detectors:=opencv`.
 
 ## 2. Filter them
 

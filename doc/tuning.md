@@ -44,19 +44,18 @@ A few things to know:
 
 [How it works](how_it_works.md#3-assign-them-to-robots) explains the two strategies. We compared them in simulation with one robot and the worlds of [rrt_exploration_tutorials](https://github.com/hasauino/rrt_exploration_tutorials):
 
-| World | `strategy` | `detectors` | Runs | Average time | Slowest | Average distance |
-|---|---|---|---|---|---|---|
-| `large_house` | `route` | `rrt,opencv` | 5 | **619 s** | 656 s | 179 m |
-| `large_house` | `route` | `rrt` | 2 | 754 s | 874 s | 222 m |
-| `large_house` | `market` | `rrt` | 5 | 760 s | 970 s | 237 m |
-| `large_house` | `market` | `rrt,opencv` | 3 | over 884 s | over 1192 s | 275 m |
-| `house` | `route` | `rrt,opencv` | 3 | 248 s | 268 s | 70 m |
-| `house` | `market` | `rrt` | 3 | 251 s | 286 s | 71 m |
+| World | `strategy` | `rate` of the detectors | Runs | Average time | Average distance |
+|---|---|---|---|---|---|
+| `large_house` | `route` | 5000 | 1 | **587 s** | 166 m |
+| `large_house` | `market` | 5000 | 1 | 762 s | 237 m |
+| `large_house` | `route` | 100 | 1 | 852 s | 249 m |
+| `large_house` | `market` | 100 | 5 | 760 s | 237 m |
 
-- **Use `route` with both detectors in large places.** Its times also vary less.
-- **In a small place** it makes little difference.
-- **`route` needs to know the frontiers.** It plans ahead, so it is not better than `market` with the trees alone. Also let SLAM update the map often: slam_toolbox does it every 5 seconds by default, and our simulations set `map_update_interval` to 1 second.
+One run is only a hint, because the times vary: the five runs with `market` took between 574 and 970 seconds.
+
+- **Use `route` in large places.** In the small world `house` it made little difference.
+- **`route` needs to know the frontiers,** because it plans ahead. Do not lower the `rate` of the detectors much. Also let SLAM update the map often: slam_toolbox does it every 5 seconds by default, and our simulations set `map_update_interval` to 1 second.
 
 ## Trees or OpenCV?
 
-`detectors:=rrt,opencv` runs both and is the default. `detectors:=rrt` only grows the trees, and `detectors:=opencv` only searches the whole map once per second. It has almost nothing to tune, but misses some frontiers near obstacles.
+`detectors:=rrt` grows the trees and is the default. `detectors:=opencv` searches the whole map once per second instead, and is there to compare with them. It has almost nothing to tune, but misses some frontiers near obstacles.

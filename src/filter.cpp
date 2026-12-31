@@ -38,7 +38,7 @@ public:
     frontiers_pub_ = create_publisher<geometry_msgs::msg::PoseArray>("filtered_points", 10);
     shapes_pub_ = create_publisher<Marker>("~/shapes", 10);
     points_sub_ = create_subscription<geometry_msgs::msg::PointStamped>(
-      "detected_points", 100,
+      "detected_points", 1000,
       [this](geometry_msgs::msg::PointStamped::ConstSharedPtr msg) {add(*msg);});
     avoided_sub_ = create_subscription<geometry_msgs::msg::PoseArray>(
       "avoided_places", 10,

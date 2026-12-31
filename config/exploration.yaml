@@ -2,7 +2,7 @@
 global_rrt_detector:
   ros__parameters:
     eta: 3.0  # Longest branch of the tree, in meters
-    rate: 100.0  # Branches per second
+    rate: 5000.0  # Branches per second
     min_node_spacing: 0.2
     sampling_padding: 1.0  # The tree is drawn towards points up to this far outside the map
     seed: 0  # 0 for a different tree every time
@@ -10,7 +10,7 @@ global_rrt_detector:
 local_rrt_detector:
   ros__parameters:
     eta: 1.0
-    rate: 100.0
+    rate: 5000.0
     min_node_spacing: 0.2
     sampling_padding: 1.0
     seed: 0

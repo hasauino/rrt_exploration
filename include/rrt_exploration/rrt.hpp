@@ -8,6 +8,7 @@
 
 #include "rrt_exploration/geometry.hpp"
 #include "rrt_exploration/grid.hpp"
+#include "rrt_exploration/point_index.hpp"
 
 namespace rrt_exploration
 {
@@ -32,9 +33,9 @@ public:
   Rrt(const Params & params, unsigned int seed)
   : params_{params}, random_{seed} {}
 
-  void add_root(const Point2D & position) {nodes_.push_back({position, std::nullopt});}
+  void add_root(const Point2D & position) {add({position, std::nullopt});}
 
-  void clear() {nodes_.clear();}
+  void clear();
 
   bool empty() const {return nodes_.empty();}
 
@@ -51,11 +52,13 @@ public:
   void prune(const Grid & grid);
 
 private:
-  std::size_t nearest(const Point2D & p) const;
+  void add(const Node & node);
+  void build_index(const Grid & grid);
 
   Params params_;
   std::mt19937 random_;
   std::vector<Node> nodes_;
+  std::optional<PointIndex> index_;  // Of the nodes. Built when it is needed
 };
 
 }  // namespace rrt_exploration

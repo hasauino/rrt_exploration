@@ -30,6 +30,7 @@ add_library(${PROJECT_NAME}_core STATIC
   src/grid.cpp
   src/information_gain.cpp
   src/opencv_frontiers.cpp
+  src/point_index.cpp
   src/route_assignment.cpp
   src/routes.cpp
   src/rrt.cpp

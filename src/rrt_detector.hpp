@@ -29,11 +29,12 @@ protected:
   // Where the tree starts, in the map's frame. Empty if that is not known yet.
   virtual std::vector<Point2D> roots() = 0;
 
-  // Called after a frontier was published.
+  // Called after the tree found a frontier.
   virtual void on_frontier(Rrt &) {}
 
 private:
-  void grow();
+  void grow(int branches);
+  void publish_frontier(const Point2D & frontier);
   void publish_shapes();
 
   Rrt tree_;

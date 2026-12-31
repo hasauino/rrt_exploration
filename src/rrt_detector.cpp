@@ -1,6 +1,8 @@
 #include "rrt_detector.hpp"
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <memory>
 #include <random>
 #include <string>
@@ -15,6 +17,8 @@ using Marker = visualization_msgs::msg::Marker;
 using namespace std::chrono_literals;
 
 constexpr float kTreeAlpha = 0.35f;  // The map should stay visible
+constexpr double kSameFrontier = 0.1;  // Closer points are not published again soon, in meters
+constexpr double kPeriod = 0.05;  // Seconds between two batches of branches
 
 Rrt make_tree(rclcpp::Node & node)
 {
@@ -39,15 +43,16 @@ void RrtDetector::start(const std::string & map_topic, const std::string & frame
 {
   frame_ = frame;
   map_.emplace(*this, map_topic);
-  frontier_pub_ = create_publisher<geometry_msgs::msg::PointStamped>("detected_points", 100);
+  frontier_pub_ = create_publisher<geometry_msgs::msg::PointStamped>("detected_points", 1000);
   shapes_pub_ = create_publisher<Marker>("~/shapes", 10);
-  const double rate = declare_parameter("rate", 100.0);
+  const double rate = declare_parameter("rate", 5000.0);
+  const int branches = std::max(1, static_cast<int>(std::lround(rate * kPeriod)));
   grow_timer_ = create_wall_timer(
-    std::chrono::duration<double>(1.0 / rate), [this]() {grow();});
+    std::chrono::duration<double>(branches / rate), [this, branches]() {grow(branches);});
   shapes_timer_ = create_wall_timer(500ms, [this]() {publish_shapes();});
 }
 
-void RrtDetector::grow()
+void RrtDetector::grow(int branches)
 {
   if (!map_->grid()) {
     return;
@@ -57,27 +62,39 @@ void RrtDetector::grow()
     map_version_ = map_->version();
     tree_.prune(grid);
   }
-  if (tree_.empty()) {
-    for (const auto & root : roots()) {
-      tree_.add_root(root);
-    }
+  for (int i = 0; i < branches; ++i) {
     if (tree_.empty()) {
-      RCLCPP_WARN_THROTTLE(
-        get_logger(), *get_clock(), 5000, "Waiting for the pose of the robot in %s",
-        frame_.c_str());
-      return;
+      for (const auto & root : roots()) {
+        tree_.add_root(root);
+      }
+      if (tree_.empty()) {
+        RCLCPP_WARN_THROTTLE(
+          get_logger(), *get_clock(), 5000, "Waiting for the pose of the robot in %s",
+          frame_.c_str());
+        return;
+      }
+    }
+    if (const auto frontier = tree_.grow(grid)) {
+      publish_frontier(*frontier);
+      on_frontier(tree_);
     }
   }
+}
 
-  if (const auto frontier = tree_.grow(grid)) {
-    auto msg = std::make_unique<geometry_msgs::msg::PointStamped>();
-    msg->header.stamp = now();
-    msg->header.frame_id = frame_;
-    msg->point = to_msg(*frontier);
-    frontier_pub_->publish(std::move(msg));
-    recent_frontiers_.push_back(*frontier);
-    on_frontier(tree_);
+void RrtDetector::publish_frontier(const Point2D & frontier)
+{
+  const bool is_repeated = std::any_of(
+    recent_frontiers_.begin(), recent_frontiers_.end(),
+    [&frontier](const Point2D & p) {return distance(p, frontier) < kSameFrontier;});
+  if (is_repeated) {
+    return;
   }
+  auto msg = std::make_unique<geometry_msgs::msg::PointStamped>();
+  msg->header.stamp = now();
+  msg->header.frame_id = frame_;
+  msg->point = to_msg(frontier);
+  frontier_pub_->publish(std::move(msg));
+  recent_frontiers_.push_back(frontier);
 }
 
 void RrtDetector::publish_shapes()
